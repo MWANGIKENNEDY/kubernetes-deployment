@@ -1,0 +1,53 @@
+# app-k8s-production.yaml
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: express-app
+  labels:
+    app: express
+spec:
+  replicas: 2                       # adjust as you like (1 is fine for testing)
+  selector:
+    matchLabels:
+      app: express
+  template:
+    metadata:
+      labels:
+        app: express
+    spec:
+      containers:
+      - name: express
+        image: express-test-app          # ← YOUR EXACT IMAGE NAME! ✅
+        imagePullPolicy: Never          # ← Required for local images!
+        
+        ports:
+        - containerPort: 3000
+          name: http
+        
+        env:
+        - name: NODE_ENV
+          value: "production"
+        
+        # Optional: add readiness/liveness if you have /health endpoint
+        # readinessProbe:
+        #   httpGet:
+        #     path: /health
+        #     port: http
+        #   initialDelaySeconds: 5
+        #   periodSeconds: 10
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: express-service
+spec:
+  type: LoadBalancer                  # Docker Desktop auto-maps to localhost
+  selector:
+    app: express
+  ports:
+  - port: 3000
+    targetPort: 3000
+    protocol: TCP
+    name: http
